@@ -1,0 +1,27 @@
+# Publishes a release as "github-actions": the installers are uploaded as a draft release, and this turns the draft
+# into the public release.
+name: Publish release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Version tag of the draft release (e.g. v0.1.0)
+        required: true
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir files
+          gh release download "$TAG" --repo "$REPO" --dir files
+          TITLE=$(gh release view "$TAG" --repo "$REPO" --json name --jq .name)
+          gh release delete "$TAG" --repo "$REPO" --yes
+          gh release create "$TAG" files/* --repo "$REPO" --title "$TITLE" \
+            --notes "Download the app for your computer at https://www.arenalab.app/download"
